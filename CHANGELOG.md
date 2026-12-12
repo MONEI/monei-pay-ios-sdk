@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/MONEI/monei-pay-ios-sdk/compare/v1.3.0...v1.3.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* honor the timeout passed to acceptPayment ([#3](https://github.com/MONEI/monei-pay-ios-sdk/issues/3)) ([ca39e0b](https://github.com/MONEI/monei-pay-ios-sdk/commit/ca39e0bd4c72b15d10578639d637bb3ce41a108a))
+
 # [1.3.0](https://github.com/MONEI/monei-pay-ios-sdk/compare/v1.2.0...v1.3.0) (2026-10-01)
 
 
