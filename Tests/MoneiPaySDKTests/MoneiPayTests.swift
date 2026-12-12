@@ -493,6 +493,53 @@ final class MoneiPayTests: XCTestCase {
         }
     }
 
+    // A negative timeout used to reach UInt64(timeout * 1e9) in the timeout monitor and trap.
+    func testAcceptPayment_negativeTimeoutRejected() async {
+        do {
+            _ = try await MoneiPay.acceptPayment(
+                token: "test-token",
+                amount: 1500,
+                completeScheme: "app",
+                timeout: -1
+            )
+            XCTFail("Expected error for negative timeout")
+        } catch let error as MoneiPayError {
+            if case .invalidParameters = error {
+                // Expected
+            } else {
+                XCTFail("Expected invalidParameters, got \(error)")
+            }
+        } catch {
+            XCTFail("Unexpected error type: \(error)")
+        }
+    }
+
+    // MARK: - Timeout Tests
+
+    // Regression: the timeout check compared against defaultTimeout, not the timeout passed in.
+    func testCheckTimeoutExpired_usesPassedTimeout() async throws {
+        let savedDefault = MoneiPay.defaultTimeout
+        MoneiPay.defaultTimeout = 60
+        defer { MoneiPay.defaultTimeout = savedDefault }
+
+        let task = Task {
+            try await MoneiPay.acceptPayment(token: "tok", amount: 100, completeScheme: "app", timeout: 0.05)
+        }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        MoneiPay.checkTimeoutExpired()
+        // Ends the payment if the timeout did not fire, so a failure does not hang the suite.
+        MoneiPay.cancelPendingPayment()
+
+        do {
+            _ = try await task.value
+            XCTFail("Expected paymentTimeout")
+        } catch MoneiPayError.paymentTimeout {
+            // Expected
+        } catch {
+            XCTFail("Expected paymentTimeout, got \(error)")
+        }
+    }
+
     // MARK: - Helpers
 
     /// Start a payment, deliver `redirect` as the complete-redirect URL, return the thrown error.

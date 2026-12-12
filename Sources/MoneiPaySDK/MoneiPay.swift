@@ -90,7 +90,8 @@ public final class MoneiPay: @unchecked Sendable {
     ///     PAYOUT, VERIF). Backend validates; invalid values are rejected.
     ///   - completeScheme: Your app's registered URL scheme (e.g. "my-merchant-app").
     ///     MONEI Pay opens `<completeScheme>://payment-result` when the flow ends. UX-only, untrusted.
-    ///   - timeout: Timeout in seconds (default: 60). Uses wall-clock time, not Task.sleep.
+    ///   - timeout: Timeout in seconds (default: `defaultTimeout`). Must be finite and positive.
+    ///     Uses wall-clock time, not Task.sleep.
     /// - Returns: A `PaymentResult` with transaction details.
     /// - Throws: `MoneiPayError` on failure.
     public static func acceptPayment(
@@ -120,6 +121,10 @@ public final class MoneiPay: @unchecked Sendable {
             guard isValidCallbackUrl(callbackUrl) else {
                 throw MoneiPayError.invalidParameters("callbackUrl must be https:// and <= 2048 chars")
             }
+        }
+        let effectiveTimeout = timeout ?? defaultTimeout
+        guard effectiveTimeout.isFinite, effectiveTimeout > 0 else {
+            throw MoneiPayError.invalidParameters("timeout must be finite and positive")
         }
 
         // Guard against concurrent calls
@@ -168,8 +173,6 @@ public final class MoneiPay: @unchecked Sendable {
         else {
             throw MoneiPayError.invalidParameters("Failed to build payment URL")
         }
-
-        let effectiveTimeout = timeout ?? defaultTimeout
 
         return try await withCheckedThrowingContinuation { continuation in
             lock.lock()
@@ -449,7 +452,7 @@ public final class MoneiPay: @unchecked Sendable {
         #endif
     }
 
-    private static func checkTimeoutExpired() {
+    static func checkTimeoutExpired() {
         lock.lock()
         guard pendingContinuation != nil, let startDate = paymentStartDate, let timeout = paymentTimeout else {
             lock.unlock()
