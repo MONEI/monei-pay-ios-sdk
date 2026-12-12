@@ -445,7 +445,8 @@ public final class MoneiPay: @unchecked Sendable {
 
         // Also schedule a delayed check for cases where the app stays in foreground
         Task {
-            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            let seconds = min(timeout, Double(UInt64.max / 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             checkTimeoutExpired()
             NotificationCenter.default.removeObserver(observer)
         }

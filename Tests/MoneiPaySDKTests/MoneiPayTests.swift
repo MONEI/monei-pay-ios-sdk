@@ -493,7 +493,6 @@ final class MoneiPayTests: XCTestCase {
         }
     }
 
-    // A negative timeout used to reach UInt64(timeout * 1e9) in the timeout monitor and trap.
     func testAcceptPayment_negativeTimeoutRejected() async {
         do {
             _ = try await MoneiPay.acceptPayment(
