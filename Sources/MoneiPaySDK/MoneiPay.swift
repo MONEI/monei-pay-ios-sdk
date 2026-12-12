@@ -52,6 +52,9 @@ public final class MoneiPay: @unchecked Sendable {
     /// Timestamp when the current payment started (wall clock for timeout).
     private static var paymentStartDate: Date?
 
+    /// Timeout of the current payment, in seconds.
+    private static var paymentTimeout: TimeInterval?
+
     private static var declinedPayment: PaymentResult?
 
     private init() {}
@@ -178,6 +181,7 @@ public final class MoneiPay: @unchecked Sendable {
             }
             pendingContinuation = continuation
             paymentStartDate = Date()
+            paymentTimeout = effectiveTimeout
             declinedPayment = nil
             lock.unlock()
 
@@ -447,12 +451,11 @@ public final class MoneiPay: @unchecked Sendable {
 
     private static func checkTimeoutExpired() {
         lock.lock()
-        guard pendingContinuation != nil, let startDate = paymentStartDate else {
+        guard pendingContinuation != nil, let startDate = paymentStartDate, let timeout = paymentTimeout else {
             lock.unlock()
             return
         }
         let elapsed = Date().timeIntervalSince(startDate)
-        let timeout = defaultTimeout
         lock.unlock()
 
         if elapsed >= timeout {
@@ -473,6 +476,7 @@ public final class MoneiPay: @unchecked Sendable {
         }
         pendingContinuation = nil
         paymentStartDate = nil
+        paymentTimeout = nil
         declinedPayment = declined
         lock.unlock()
 
